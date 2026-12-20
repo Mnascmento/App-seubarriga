@@ -1,6 +1,7 @@
 import { db, imovelDe, inquilinoDe } from '../db.js';
 import { ic } from '../icones.js';
 import { esc, topo, linkWhats, vazio, iniciais } from '../ui.js';
+import { registrarPagamento } from './alugueis.js';
 import { hojeBR, partes, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, competenciaExtenso } from '../calc.js';
 
 export function mensagemWhats(cob, tipo) {
@@ -30,7 +31,7 @@ function cartaoAlertaCobranca(cob, tipo) {
     <div class="alerta-topo"><span class="alerta-destaque">${destaque}</span><b class="num">${brl(cob.valor)}</b></div>
     <div class="t">${esc(inq.nome)}</div>
     <div class="s">${esc(imo.apelido)} · aluguel de ${MESES[partes(cob.competencia)[1] - 1]} · ${tipo === 'atrasado' ? 'venceu' : 'vence'} em ${dataBR(cob.vencimento)}</div>
-    <div class="alerta-acoes">${botaoWhats(cob, tipo)}<a class="btn claro pequeno" href="#/alugueis?mes=${cob.competencia.slice(0, 7)}">${ic.check} Registrar</a></div>
+    <div class="alerta-acoes">${botaoWhats(cob, tipo)}<button class="btn verde pequeno" data-recebi="${cob.contrato.id}|${cob.competencia}">${ic.check} Recebi</button></div>
   </li>`;
 }
 
@@ -52,7 +53,7 @@ function grupoAlertas(titulo, icone, cor, itens, html, textoVazio) {
   </div>`;
 }
 
-export async function render(el) {
+export async function render(el, rota, ctx) {
   const hoje = hojeBR();
   const [a, m] = partes(hoje);
   const cobsMes = cobrancasDoMes(db.contratos, db.pagamentos, a, m, hoje);
@@ -125,8 +126,18 @@ export async function render(el) {
           const et = c.status === 'pago' ? `<span class="etiqueta pago">${ic.check}Pago</span>` : c.status === 'atrasado' ? `<span class="etiqueta atrasado">${ic.alerta}Atrasado</span>` : `<span class="etiqueta pendente">${ic.relogio}Pendente</span>`;
           return `<li><div class="avatar">${esc(iniciais(inq.nome))}</div>
             <div class="info"><div class="t">${esc(imo.apelido)}</div><div class="s">${esc(inq.nome)} · vence ${dataBR(c.vencimento)}</div></div>
-            <div class="dir"><b class="num">${brl(c.valor)}</b>${et}</div></li>`;
+            <div class="dir"><div style="display:flex;gap:8px;align-items:center"><b class="num">${brl(c.valor)}</b>${et}</div>
+              ${c.pagamento ? '' : `<div class="acoes-li"><button class="btn verde pequeno" data-recebi="${c.contrato.id}|${c.competencia}">${ic.check} Recebi</button></div>`}</div></li>`;
         }).join('')}</ul>` : vazio(ic.dinheiro, 'Sem aluguéis neste mês', 'Crie um contrato para os aluguéis aparecerem aqui.')}
       </section>
     </div>`;
+
+  // "Recebi": registra o pagamento direto do painel
+  const cobrancas = [...alertas.atrasados, ...alertas.vencendo, ...cobsMes];
+  el.querySelectorAll('[data-recebi]').forEach((b) => {
+    b.onclick = () => {
+      const cob = cobrancas.find((c) => `${c.contrato.id}|${c.competencia}` === b.dataset.recebi);
+      if (cob) registrarPagamento(cob, () => ctx.render());
+    };
+  });
 }

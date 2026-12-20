@@ -100,8 +100,8 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 .btn.verde:hover { background: #3A6857; }
 .btn.perigo { background: var(--branco); color: var(--vermelho); border-color: #E9C9C0; }
 .btn.perigo:hover { background: var(--vermelho-claro); }
-.btn.whats { background: #1F8F55; }
-.btn.whats:hover { background: #18774A; }
+.btn.whats { background: var(--branco); color: #17784A; border-color: #BFE3CF; }
+.btn.whats:hover { background: #EAF6EF; }
 .btn.pequeno { padding: 6px 11px; min-height: 34px; font-size: 14px; border-radius: 9px; }
 .btn.icone { padding: 0; width: 38px; min-height: 38px; }
 .btn[disabled] { opacity: .55; cursor: wait; }
