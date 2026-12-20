@@ -1,8 +1,7 @@
 import { db, imovelDe, inquilinoDe } from '../db.js';
 import { ic } from '../icones.js';
 import { esc, topo, linkWhats, vazio, iniciais } from '../ui.js';
-import { hojeBR, partes, addMeses, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, MESES_CURTOS, competenciaExtenso } from '../calc.js';
-import { graficoColunas, legendaGrafico, ligarGrafico, larguraGrafico } from '../grafico.js';
+import { hojeBR, partes, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, competenciaExtenso } from '../calc.js';
 
 export function mensagemWhats(cob, tipo) {
   const inq = inquilinoDe(cob.contrato), imo = imovelDe(cob.contrato);
@@ -22,39 +21,35 @@ export function botaoWhats(cob, tipo, pequeno = true) {
   return `<a class="btn whats ${pequeno ? 'pequeno' : ''}" href="${esc(url)}" target="_blank" rel="noopener">${ic.whats} WhatsApp</a>`;
 }
 
-function itemAlertaCobranca(cob, tipo) {
+function cartaoAlertaCobranca(cob, tipo) {
   const inq = inquilinoDe(cob.contrato), imo = imovelDe(cob.contrato);
-  const sub = tipo === 'atrasado'
-    ? `Venceu em ${dataBR(cob.vencimento)} · <b style="color:var(--vermelho)">${cob.diasAtraso} ${cob.diasAtraso === 1 ? 'dia' : 'dias'} de atraso</b>`
-    : `Vence ${cob.diasParaVencer === 0 ? '<b>hoje</b>' : cob.diasParaVencer === 1 ? '<b>amanhã</b>' : `em ${cob.diasParaVencer} dias`} · ${dataBR(cob.vencimento)}`;
-  return `<li>
-    <div class="avatar ${tipo === 'atrasado' ? 'vermelho' : 'amarelo'}">${tipo === 'atrasado' ? ic.alerta : ic.relogio}</div>
-    <div class="info"><div class="t">${esc(inq.nome)} · ${brl(cob.valor)}</div><div class="s">${esc(imo.apelido)} · ${MESES_CURTOS[partes(cob.competencia)[1] - 1]}<br>${sub}</div></div>
-    <div class="acoes-li">${botaoWhats(cob, tipo)}</div>
+  const destaque = tipo === 'atrasado'
+    ? `${cob.diasAtraso} ${cob.diasAtraso === 1 ? 'dia' : 'dias'} de atraso`
+    : cob.diasParaVencer === 0 ? 'Vence hoje' : cob.diasParaVencer === 1 ? 'Vence amanhã' : `Vence em ${cob.diasParaVencer} dias`;
+  return `<li class="alerta ${tipo === 'atrasado' ? 'vermelho' : 'amarelo'}">
+    <div class="alerta-topo"><span class="alerta-destaque">${destaque}</span><b class="num">${brl(cob.valor)}</b></div>
+    <div class="t">${esc(inq.nome)}</div>
+    <div class="s">${esc(imo.apelido)} · aluguel de ${MESES[partes(cob.competencia)[1] - 1]} · ${tipo === 'atrasado' ? 'venceu' : 'vence'} em ${dataBR(cob.vencimento)}</div>
+    <div class="alerta-acoes">${botaoWhats(cob, tipo)}<a class="btn claro pequeno" href="#/alugueis?mes=${cob.competencia.slice(0, 7)}">${ic.check} Registrar</a></div>
   </li>`;
 }
 
-function itemFimContrato({ contrato, diasParaFim }) {
+function cartaoFimContrato({ contrato, diasParaFim }) {
   const inq = inquilinoDe(contrato), imo = imovelDe(contrato);
-  const txt = diasParaFim < 0 ? `Venceu há ${-diasParaFim} dias (${dataBR(contrato.data_fim)})` : diasParaFim === 0 ? 'Termina hoje' : `Termina em ${diasParaFim} dias · ${dataBR(contrato.data_fim)}`;
-  return `<li>
-    <div class="avatar azul">${ic.fimContrato}</div>
-    <div class="info"><div class="t">Fim de contrato · ${esc(imo.apelido)}</div><div class="s">${esc(inq.nome)}<br>${txt}</div></div>
-    <div class="acoes-li"><a class="btn claro pequeno" href="#/contratos/${contrato.id}">Ver</a></div>
+  const destaque = diasParaFim < 0 ? `Venceu há ${-diasParaFim} dias` : diasParaFim === 0 ? 'Termina hoje' : `Termina em ${diasParaFim} dias`;
+  return `<li class="alerta azul">
+    <div class="alerta-topo"><span class="alerta-destaque">${destaque}</span><span class="num" style="color:var(--texto-2)">${dataBR(contrato.data_fim)}</span></div>
+    <div class="t">${esc(imo.apelido)}</div>
+    <div class="s">${esc(inq.nome)}${diasParaFim < 0 ? ' · renove ou encerre o contrato' : ''}</div>
+    <div class="alerta-acoes"><a class="btn claro pequeno" href="#/contratos/${contrato.id}">${ic.contrato} Ver contrato</a></div>
   </li>`;
 }
 
-export function dadosUltimosMeses(n, hoje) {
-  const [a, m] = partes(hoje);
-  const out = [];
-  for (let k = n - 1; k >= 0; k--) {
-    const [aa, mm] = addMeses(a, m, -k);
-    const cobs = cobrancasDoMes(db.contratos, db.pagamentos, aa, mm, hoje);
-    const recebido = cobs.filter((c) => c.pagamento).reduce((s, c) => s + Number(c.pagamento.valor_pago), 0);
-    const aberto = cobs.filter((c) => !c.pagamento).reduce((s, c) => s + c.valor, 0);
-    out.push({ rotulo: MESES_CURTOS[mm - 1], titulo: `${MESES[mm - 1]} ${aa}`, recebido, aberto });
-  }
-  return out;
+function grupoAlertas(titulo, icone, cor, itens, html, textoVazio) {
+  return `<div class="grupo-alerta">
+    <h3><span class="ico ${cor}">${icone}</span>${titulo}<span class="etiqueta ${itens.length ? (cor === 'vermelho' ? 'atrasado' : cor === 'amarelo' ? 'pendente' : 'azul') : 'neutra'}">${itens.length}</span></h3>
+    ${itens.length ? `<ul class="lista-alertas">${itens.map(html).join('')}</ul>` : `<p class="sem-alerta">${ic.ok}${textoVazio}</p>`}
+  </div>`;
 }
 
 export async function render(el) {
@@ -74,7 +69,6 @@ export async function render(el) {
   const pct = previsto ? Math.round((recebido / previsto) * 100) : 0;
   const nAlertas = alertas.atrasados.length + alertas.vencendo.length + alertas.fimContrato.length;
   const nome = (db.config.proprietario_nome || '').split(' ')[0];
-  const dados = dadosUltimosMeses(12, hoje);
 
   const semCadastro = !db.imoveis.length || !db.contratos.length;
 
@@ -114,20 +108,15 @@ export async function render(el) {
         </a>
       </div>
 
-      <div class="grade duas">
-        <section class="cartao">
-          <div class="cab"><h2>Recebimentos · últimos 12 meses</h2>${legendaGrafico()}</div>
-          ${graficoColunas(dados, larguraGrafico())}
-        </section>
-        <section class="cartao">
-          <div class="cab"><h2>Atenção ${nAlertas ? `<span class="etiqueta atrasado" style="margin-left:6px">${nAlertas}</span>` : ''}</h2></div>
-          ${nAlertas ? `<ul class="lista">
-            ${alertas.atrasados.map((c) => itemAlertaCobranca(c, 'atrasado')).join('')}
-            ${alertas.vencendo.map((c) => itemAlertaCobranca(c, 'vencendo')).join('')}
-            ${alertas.fimContrato.map(itemFimContrato).join('')}
-          </ul>` : vazio(ic.ok, 'Tudo em dia', `Nenhum aluguel vencendo nos próximos ${db.config.dias_aviso_vencimento ?? 5} dias, nenhum atraso e nenhum contrato terminando.`)}
-        </section>
-      </div>
+      <section class="cartao atencao ${nAlertas ? 'com-alertas' : ''}">
+        <div class="cab"><h2>Atenção ${nAlertas ? `<span class="etiqueta atrasado" style="margin-left:6px">${nAlertas} ${nAlertas === 1 ? 'aviso' : 'avisos'}</span>` : '<span class="etiqueta pago" style="margin-left:6px">Tudo em dia</span>'}</h2>
+          <span class="dica">Vencimentos nos próximos ${db.config.dias_aviso_vencimento ?? 5} dias · contratos terminando em ${db.config.dias_aviso_fim_contrato ?? 60} dias</span></div>
+        <div class="grupos-alerta">
+          ${grupoAlertas('Em atraso', ic.alerta, 'vermelho', alertas.atrasados, (c) => cartaoAlertaCobranca(c, 'atrasado'), 'Nenhum aluguel atrasado')}
+          ${grupoAlertas('Vencendo', ic.relogio, 'amarelo', alertas.vencendo, (c) => cartaoAlertaCobranca(c, 'vencendo'), 'Nenhum vencimento próximo')}
+          ${grupoAlertas('Fim de contrato', ic.fimContrato, 'azul', alertas.fimContrato, cartaoFimContrato, 'Nenhum contrato terminando')}
+        </div>
+      </section>
 
       <section class="cartao">
         <div class="cab"><h2>Aluguéis de ${MESES[m - 1]}</h2><a class="btn claro pequeno" href="#/alugueis">Ver todos ${ic.direita}</a></div>
@@ -140,5 +129,4 @@ export async function render(el) {
         }).join('')}</ul>` : vazio(ic.dinheiro, 'Sem aluguéis neste mês', 'Crie um contrato para os aluguéis aparecerem aqui.')}
       </section>
     </div>`;
-  ligarGrafico(el, dados);
 }
