@@ -1,0 +1,6 @@
+{
+  "name": "app-seubarriga",
+  "private": true,
+  "type": "module",
+  "description": "Seu Barriga — PWA de gestão de aluguéis (sem etapa de build; package.json só existe para o script de avisos rodar como módulo)."
+}
