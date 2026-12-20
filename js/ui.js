@@ -111,11 +111,11 @@ export function lerForm(form, campos) {
 }
 
 /** Modal com formulário. aoSalvar(dados) deve retornar promise; fecha se der certo. */
-export function modalForm({ titulo, campos, valores, textoSalvar = 'Salvar', aoSalvar, extraRodape = '' }) {
+export function modalForm({ titulo, campos, valores, textoSalvar = 'Salvar', aoSalvar, extraRodape = '', intro = '', perigo = false }) {
   const m = modal({
     titulo,
-    corpo: `<form class="form" novalidate>${camposHTML(campos, valores)}<button type="submit" hidden></button></form>`,
-    rodape: `${extraRodape}<button class="btn claro" type="button" data-cancelar>Cancelar</button><button class="btn" type="button" data-salvar>${esc(textoSalvar)}</button>`,
+    corpo: `${intro}<form class="form" novalidate>${camposHTML(campos, valores)}<button type="submit" hidden></button></form>`,
+    rodape: `${extraRodape}<button class="btn claro" type="button" data-cancelar>Cancelar</button><button class="btn ${perigo ? 'perigo' : ''}" type="button" data-salvar>${esc(textoSalvar)}</button>`,
   });
   const form = m.el.querySelector('form');
   const btn = m.el.querySelector('[data-salvar]');
@@ -123,7 +123,7 @@ export function modalForm({ titulo, campos, valores, textoSalvar = 'Salvar', aoS
   const enviar = async () => {
     if (!form.reportValidity()) return;
     btn.disabled = true;
-    try { await aoSalvar(lerForm(form, campos), form); m.fechar(); }
+    try { if ((await aoSalvar(lerForm(form, campos), form)) !== false) m.fechar(); }
     catch (e) { erro(e); }
     finally { btn.disabled = false; }
   };

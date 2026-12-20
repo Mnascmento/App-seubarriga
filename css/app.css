@@ -485,8 +485,42 @@ input[type="checkbox"] { width: auto; min-height: 0; }
 .menu-mais .sair .mm-ico, .menu-mais .sair .mm-txt { color: var(--vermelho); }
 .so-celular { display: none; }
 
-/* Folha "Mais" no celular */
-.folha-mais .lista a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; width: 100%; }
+/* Menu do "+" (meia página, no estilo da tela Mais) */
+.menu-novo { margin: 0 -6px; }
+.menu-novo li + li a, .menu-novo li + li button { border-top: 1px solid #EEF1F5; border-radius: 0; }
+.menu-novo a, .menu-novo button { gap: 16px; padding: 12px 8px; }
+.menu-novo a:hover, .menu-novo button:hover { background: var(--fundo); border-radius: 12px; }
+.menu-novo .mm-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--azul-claro, #E7EDF5); }
+.menu-novo .mm-ico svg { width: 21px; height: 21px; }
+.menu-novo .mm-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.menu-novo .mm-txt b { color: var(--texto); font-weight: 600; font-size: 15.5px; }
+.menu-novo .mm-txt small { color: var(--texto-3); font-size: 13.5px; font-weight: 400; }
+.menu-novo .perigo .mm-ico { background: var(--vermelho-claro, #FBE9E9); color: var(--vermelho); }
+.menu-novo .perigo .mm-txt b { color: var(--vermelho); }
+.modal.folha header h2 { font-size: 17px; }
+@media (max-width: 900px) {
+  .modal.folha::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 3px; background: #D5DAE1; margin: 10px auto 0; flex: none; }
+  .modal.folha header { padding-top: 10px; }
+  .modal.folha .corpo { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+}
+
+/* Encerramento de contrato */
+.btn.perigo-claro { background: var(--branco); color: var(--vermelho); border: 1px solid #F1C7C7; }
+.btn.perigo-claro:hover { background: var(--vermelho-claro, #FBE9E9); }
+.cartao-saida { display: flex; align-items: center; gap: 16px; border-left: 4px solid var(--vermelho); }
+.cartao-saida.agendada { border-left-color: var(--amarelo); }
+.ico-saida { width: 44px; height: 44px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--vermelho-claro, #FBE9E9); color: var(--vermelho); }
+.cartao-saida.agendada .ico-saida { background: var(--amarelo-claro); color: var(--amarelo-texto); }
+.ico-saida svg { width: 22px; height: 22px; }
+.txt-saida { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.txt-saida b { color: var(--texto); }
+.txt-saida span { color: var(--texto-2); font-size: 14px; }
+@media (max-width: 900px) { .cartao-saida { flex-wrap: wrap; } .cartao-saida .btn { width: 100%; justify-content: center; } }
+.caixa-info { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 12px; background: var(--verde-claro, #E6F0EC); color: var(--texto-2); font-size: 14px; margin-bottom: 14px; }
+.caixa-info svg { width: 19px; height: 19px; flex: none; color: var(--verde); margin-top: 1px; }
+.caixa-info.alerta-encerrar { background: var(--amarelo-claro); }
+.caixa-info.alerta-encerrar svg { color: var(--amarelo-texto); }
+.caixa-info[hidden] { display: none; }
 
 /* ---------- Impressão ---------- */
 @media (prefers-reduced-motion: reduce) { .vidro { transition: none; } }

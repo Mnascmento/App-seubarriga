@@ -22,6 +22,23 @@ function campos() {
 
 const umAnoDepois = (ini) => { const [a, m, d] = partes(ini); const [a2, m2] = addMeses(a, m, 12); return addDias(`${a2}-${String(m2).padStart(2, '0')}-${String(d).padStart(2, '0')}`, -1); };
 
+/** Pergunta o que fazer com o contrato anterior do imóvel: 'encerrar', 'manter' ou null (voltar). */
+function perguntarTroca(ant, inicioNovo) {
+  return new Promise((resolve) => {
+    let resp = null;
+    const fim = addDias(inicioNovo, -1);
+    const m = modal({
+      titulo: 'Imóvel com contrato em vigor', tamanho: 'pequeno',
+      corpo: `<p style="margin:0 0 10px">O imóvel <b>${esc(imovelDe(ant).apelido)}</b> ainda tem um contrato em vigor com <b>${esc(inquilinoDe(ant).nome)}</b>.</p>
+        <p style="margin:0;color:var(--texto-2)">Quer encerrar esse contrato em <b>${dataBR(fim)}</b>, um dia antes do novo começar? Os dados e pagamentos do inquilino anterior continuam guardados.</p>`,
+      rodape: `<button class="btn claro" data-manter>Manter os dois</button><button class="btn" data-encerrar-ant>Encerrar o anterior</button>`,
+      aoFechar: () => resolve(resp),
+    });
+    m.el.querySelector('[data-manter]').onclick = () => { resp = 'manter'; m.fechar(); };
+    m.el.querySelector('[data-encerrar-ant]').onclick = () => { resp = 'encerrar'; m.fechar(); };
+  });
+}
+
 export function formContrato(contrato, aoSalvar, padrao = {}) {
   if (!contrato && (!db.imoveis.length || !db.inquilinos.length)) {
     aviso(!db.imoveis.length ? 'Cadastre um imóvel antes de criar o contrato.' : 'Cadastre um inquilino antes de criar o contrato.', 'erro');
@@ -33,6 +50,19 @@ export function formContrato(contrato, aoSalvar, padrao = {}) {
     titulo: contrato ? 'Editar contrato' : 'Novo contrato', campos: campos(), valores,
     aoSalvar: async (d) => {
       if (d.data_fim && d.data_fim <= d.data_inicio) throw new Error('O término precisa ser depois do início.');
+      if (!contrato) {
+        // Troca de inquilino: o imóvel ainda tem contrato valendo na data de início do novo?
+        const anteriores = db.contratos.filter((x) => x.imovel_id === d.imovel_id && x.data_inicio < d.data_inicio && !(x.encerrado_em && x.encerrado_em < d.data_inicio));
+        for (const ant of anteriores) {
+          const escolha = await perguntarTroca(ant, d.data_inicio);
+          if (escolha === null) return false;
+          if (escolha === 'encerrar') {
+            const fim = addDias(d.data_inicio, -1);
+            const linha = `Encerrado em ${dataBR(fim)} — Novo contrato para o imóvel`;
+            await db.motor.atualizar('contratos', ant.id, { encerrado_em: fim, observacoes: [ant.observacoes, linha].filter(Boolean).join('\n') });
+          }
+        }
+      }
       const r = contrato ? await db.motor.atualizar('contratos', contrato.id, d) : await db.motor.inserir('contratos', d);
       await recarregar('contratos');
       aviso(contrato ? 'Contrato atualizado.' : 'Contrato criado!');
@@ -110,14 +140,69 @@ function gerarDocumentoContrato(c) {
   };
 }
 
-function encerrar(c, ctx) {
-  modalForm({
-    titulo: 'Encerrar contrato',
-    campos: [{ nome: 'encerrado_em', rotulo: 'Data de encerramento (entrega das chaves)', tipo: 'date', obrigatorio: true, col: 6, ajuda: 'Depois desta data o contrato para de gerar aluguéis e avisos.' }],
-    valores: { encerrado_em: hojeBR() },
-    textoSalvar: 'Encerrar',
-    aoSalvar: async (d) => { await db.motor.atualizar('contratos', c.id, d); await recarregar('contratos'); aviso('Contrato encerrado.'); ctx.render(); },
+const MOTIVOS = ['Inquilino saiu antes do fim do contrato', 'Fim do prazo do contrato', 'Acordo entre as partes', 'Despejo / ação judicial', 'Outro motivo'];
+
+/** Contratos que ainda estão valendo (não encerrados), para escolher no menu "+". */
+export function contratosEmVigor(hoje = hojeBR()) {
+  return db.contratos.filter((c) => !(c.encerrado_em && c.encerrado_em <= hoje));
+}
+
+/** Aluguéis em aberto até a data de saída (o que ainda falta receber). */
+function pendentesAte(c, data) {
+  const hoje = hojeBR();
+  const sim = { ...c, encerrado_em: data };
+  const [ai, mi] = partes(c.data_inicio), [af, mf] = partes(data);
+  return cobrancasPeriodo([sim], db.pagamentos, ai, mi, af, mf, hoje).filter((x) => !x.pagamento);
+}
+
+/**
+ * Encerra um contrato (inquilino entregou as chaves). Sem `c`, pede para escolher.
+ * Nada é apagado: inquilino, pagamentos, recibos e documentos continuam guardados.
+ */
+export function encerrarContrato(c, aoFim) {
+  const hoje = hojeBR();
+  const escolher = !c;
+  const opcoes = contratosEmVigor(hoje);
+  if (escolher && !opcoes.length) { aviso('Não há contratos em vigor para encerrar.', 'erro'); return; }
+  const campos = [
+    ...(escolher ? [{ nome: 'contrato_id', rotulo: 'Contrato', tipo: 'select', obrigatorio: true, col: 6,
+      opcoes: opcoes.map((x) => [x.id, `${imovelDe(x).apelido} · ${inquilinoDe(x).nome}`]) }] : []),
+    { nome: 'encerrado_em', rotulo: 'Data da saída (entrega das chaves)', tipo: 'date', obrigatorio: true, col: 3 },
+    { nome: 'motivo', rotulo: 'Motivo', tipo: 'select', obrigatorio: true, col: 3, opcoes: MOTIVOS.map((t) => [t, t]) },
+    { nome: 'nota', rotulo: 'Observação (opcional)', tipo: 'textarea', col: 6, placeholder: 'Ex.: multa combinada, vistoria, devolução da caução…' },
+  ];
+  const valores = { encerrado_em: hoje, contrato_id: opcoes.length === 1 ? opcoes[0].id : '', motivo: MOTIVOS[0] };
+  const m = modalForm({
+    titulo: 'Encerrar contrato', campos, valores, textoSalvar: 'Encerrar contrato', perigo: true,
+    intro: `<div class="caixa-info">${ic.ok}<div>O imóvel fica livre para um novo contrato. <b>Nada é apagado:</b> os dados do inquilino, os pagamentos, os recibos e os documentos continuam guardados no histórico.</div></div>
+      <div class="caixa-info alerta-encerrar" data-pendentes hidden></div>`,
+    aoSalvar: async (d) => {
+      const alvo = c || porId('contratos', d.contrato_id);
+      if (d.encerrado_em < alvo.data_inicio) throw new Error('A data de saída não pode ser antes do início do contrato.');
+      const linha = `Encerrado em ${dataBR(d.encerrado_em)} — ${d.motivo}${d.nota ? `: ${d.nota}` : ''}`;
+      const observacoes = [alvo.observacoes, linha].filter(Boolean).join('\n');
+      await db.motor.atualizar('contratos', alvo.id, { encerrado_em: d.encerrado_em, observacoes });
+      await recarregar('contratos');
+      aviso('Contrato encerrado. O histórico continua guardado.');
+      aoFim?.(alvo);
+    },
   });
+  const f = m.el.querySelector('form');
+  const caixa = m.el.querySelector('[data-pendentes]');
+  const atualizar = () => {
+    const alvo = c || porId('contratos', f.elements.contrato_id?.value);
+    const data = f.elements.encerrado_em.value;
+    if (!alvo || !data) { caixa.hidden = true; return; }
+    const pend = pendentesAte(alvo, data);
+    caixa.hidden = !pend.length;
+    if (pend.length) {
+      const total = pend.reduce((s, x) => s + x.valor, 0);
+      caixa.innerHTML = `${ic.alerta}<div><b>${pend.length} ${pend.length === 1 ? 'aluguel continua' : 'aluguéis continuam'} em aberto (${brl(total)})</b> até a saída: ${pend.map((x) => competenciaExtenso(x.competencia)).join(', ')}. Eles seguem aparecendo para cobrança; se combinou um valor proporcional, ajuste ao registrar o pagamento.</div>`;
+    }
+  };
+  f.elements.encerrado_em.addEventListener('change', atualizar);
+  f.elements.contrato_id?.addEventListener('change', atualizar);
+  atualizar();
 }
 
 function detalhe(el, rota, ctx) {
@@ -167,6 +252,16 @@ function detalhe(el, rota, ctx) {
           </dl>
         </section>
       </div>
+      ${!c.encerrado_em ? `<section class="cartao cartao-saida">
+        <div class="ico-saida">${ic.chave}</div>
+        <div class="txt-saida"><b>O inquilino vai sair ou já saiu da casa?</b>
+          <span>Encerre o contrato com a data da entrega das chaves, mesmo antes do fim do prazo. Os aluguéis param de ser gerados e o histórico fica guardado.</span></div>
+        <button class="btn perigo-claro" data-encerrar>${ic.chave} Encerrar contrato</button>
+      </section>` : !encerrado ? `<section class="cartao cartao-saida agendada">
+        <div class="ico-saida">${ic.calendario}</div>
+        <div class="txt-saida"><b>Saída marcada para ${dataBR(c.encerrado_em)}</b>
+          <span>Até lá o contrato continua gerando aluguéis normalmente.</span></div>
+      </section>` : ''}
       <section class="cartao"><div class="cab"><h2>Histórico de aluguéis</h2><span class="dica">Do mais recente ao mais antigo</span></div>
         ${cobs.length ? `<ul class="lista">${cobs.map((x) => `<li>
           <div class="info"><div class="t cap">${competenciaExtenso(x.competencia)}</div>
@@ -180,7 +275,7 @@ function detalhe(el, rota, ctx) {
 
   el.querySelector('[data-gerar]').onclick = () => gerarDocumentoContrato(c);
   el.querySelector('[data-editar]').onclick = () => formContrato(c, () => ctx.render());
-  el.querySelector('[data-encerrar]')?.addEventListener('click', () => encerrar(c, ctx));
+  el.querySelectorAll('[data-encerrar]').forEach((b) => b.addEventListener('click', () => encerrarContrato(c, () => ctx.render())));
   el.querySelector('[data-reabrir]')?.addEventListener('click', async () => {
     if (!(await confirmar('Reabrir este contrato? Ele volta a gerar aluguéis e avisos.', { titulo: 'Reabrir contrato', ok: 'Reabrir' }))) return;
     try { await db.motor.atualizar('contratos', c.id, { encerrado_em: null }); await recarregar('contratos'); ctx.render(); } catch (e) { erro(e); }

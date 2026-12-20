@@ -2,6 +2,8 @@ import { db, imovelDe, inquilinoDe } from '../db.js';
 import { ic } from '../icones.js';
 import { esc, linkWhats, vazio, iniciais } from '../ui.js';
 import { registrarPagamento } from './alugueis.js';
+import { encerrarContrato } from './contratos.js';
+import { porId } from '../db.js';
 import { hojeBR, partes, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, MESES_CURTOS, competenciaExtenso } from '../calc.js';
 
 export function mensagemWhats(cob, tipo) {
@@ -42,7 +44,7 @@ function cartaoFimContrato({ contrato, diasParaFim }) {
     <div class="alerta-topo"><span class="alerta-destaque">${destaque}</span><span class="num" style="color:var(--texto-2)">${dataBR(contrato.data_fim)}</span></div>
     <div class="t">${esc(imo.apelido)}</div>
     <div class="s">${esc(inq.nome)}${diasParaFim < 0 ? ' · renove ou encerre o contrato' : ''}</div>
-    <div class="alerta-acoes"><a class="btn claro pequeno" href="#/contratos/${contrato.id}">${ic.contrato} Ver contrato</a></div>
+    <div class="alerta-acoes"><a class="btn claro pequeno" href="#/contratos/${contrato.id}">${ic.contrato} Ver contrato</a><button class="btn perigo-claro pequeno" data-encerrar="${contrato.id}">${ic.chave} Encerrar</button></div>
   </li>`;
 }
 
@@ -156,5 +158,8 @@ export async function render(el, rota, ctx) {
       const cob = cobrancas.find((c) => `${c.contrato.id}|${c.competencia}` === b.dataset.recebi);
       if (cob) registrarPagamento(cob, () => ctx.render());
     };
+  });
+  el.querySelectorAll('[data-encerrar]').forEach((b) => {
+    b.onclick = () => encerrarContrato(porId('contratos', b.dataset.encerrar), () => ctx.render());
   });
 }

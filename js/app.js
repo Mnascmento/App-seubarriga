@@ -7,6 +7,7 @@ import * as alugueis from './views/alugueis.js';
 import * as imoveis from './views/imoveis.js';
 import * as inquilinos from './views/inquilinos.js';
 import * as contratos from './views/contratos.js';
+import { encerrarContrato } from './views/contratos.js';
 import * as documentos from './views/documentos.js';
 import * as relatorios from './views/relatorios.js';
 import * as config from './views/config.js';
@@ -78,16 +79,23 @@ function marcarAtivo(nome) {
 
 function menuNovo() {
   const opcoes = [
-    ['alugueis', ic.dinheiro, 'Registrar pagamento', 'Marcar um aluguel como pago', '#/alugueis'],
-    ['contratos', ic.contrato, 'Novo contrato', 'Ligar imóvel e inquilino', '#/contratos?novo=1'],
-    ['imoveis', ic.casa, 'Novo imóvel', 'Cadastrar um imóvel', '#/imoveis?novo=1'],
-    ['inquilinos', ic.pessoa, 'Novo inquilino', 'Cadastrar um inquilino', '#/inquilinos?novo=1'],
+    [ic.dinheiro, 'Registrar pagamento', 'Marcar um aluguel como recebido', '#/alugueis'],
+    [ic.contrato, 'Novo contrato', 'Ligar um imóvel a um inquilino', '#/contratos?novo=1'],
+    [ic.casa, 'Novo imóvel', 'Cadastrar uma casa ou apartamento', '#/imoveis?novo=1'],
+    [ic.pessoa, 'Novo inquilino', 'Cadastrar os dados de quem aluga', '#/inquilinos?novo=1'],
+    [ic.anexo, 'Enviar documento', 'Guardar foto ou PDF', '#/documentos?novo=1'],
   ];
+  const item = (i, t, s, attr) => `<li><${attr.startsWith('href') ? 'a' : 'button type="button"'} ${attr}>
+    <span class="mm-ico">${i}</span><span class="mm-txt"><b>${t}</b><small>${s}</small></span><span class="mm-seta">${ic.seta}</span></${attr.startsWith('href') ? 'a' : 'button'}></li>`;
   const m = modal({
-    titulo: 'O que você quer fazer?', tamanho: 'pequeno',
-    corpo: `<ul class="lista folha-mais">${opcoes.map(([, i, t, s, h]) => `<li><a href="${h}" data-ir><div class="avatar">${i}</div><div class="info"><div class="t">${t}</div><div class="s">${s}</div></div></a></li>`).join('')}</ul>`,
+    titulo: 'O que você quer fazer?', tamanho: 'pequeno folha',
+    corpo: `<ul class="menu-mais menu-novo">
+      ${opcoes.map(([i, t, s, h]) => item(i, t, s, `href="${h}" data-ir`)).join('')}
+      ${item(ic.chave, 'Encerrar contrato', 'O inquilino saiu da casa', 'data-encerrar class="perigo"')}
+    </ul>`,
   });
   m.el.querySelectorAll('[data-ir]').forEach((a) => { a.onclick = () => { m.fechar(); if (location.hash === a.getAttribute('href')) render(); }; });
+  m.el.querySelector('[data-encerrar]').onclick = () => { m.fechar(); encerrarContrato(null, (c) => irPara(`#/contratos/${c.id}`)); };
 }
 
 async function sair() {

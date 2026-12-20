@@ -61,4 +61,5 @@ export async function render(el, rota, ctx) {
   el.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => novoUpload(ctx); });
   el.querySelector('[data-filtro]').onchange = (e) => { filtro = e.target.value; ctx.render(); };
   ligarAcoesDocs(el, () => ctx.render());
+  if (rota.query?.get('novo')) { history.replaceState(null, '', '#/documentos'); novoUpload(ctx); }
 }
