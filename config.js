@@ -3,6 +3,6 @@
 // então não tem problema ela ficar aqui no repositório.
 // Se deixar em branco, o app pede esses dados na primeira vez que abrir em cada aparelho.
 window.SEU_BARRIGA_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: ''
+  SUPABASE_URL: 'https://iqnwhkdqeugwwelkjkmv.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_D8YQhu5M__PGydgkFLPHtw_f1Qv7WEH'
 };
