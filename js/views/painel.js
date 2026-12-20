@@ -6,6 +6,8 @@ import { encerrarContrato } from './contratos.js';
 import { porId } from '../db.js';
 import { hojeBR, partes, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, MESES_CURTOS, competenciaExtenso } from '../calc.js';
 
+let pilhaAberta = false;
+
 export function mensagemWhats(cob, tipo) {
   const inq = inquilinoDe(cob.contrato), imo = imovelDe(cob.contrato);
   const primeiro = (inq.nome || '').split(' ')[0];
@@ -95,8 +97,9 @@ export async function render(el, rota, ctx) {
         <span>${pct}% de ${brl(previsto)} previstos</span>
         <div class="hero-barra" role="meter" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Percentual recebido"><div style="width:${Math.min(100, pct)}%"></div></div>
       </div>
-      <div class="hero-titulo"><h2>Resumo do mês</h2><a href="#/alugueis">Ver aluguéis ${ic.direita}</a></div>
-      <div class="cartoes-vidro">
+      <div class="hero-titulo"><h2>Resumo do mês</h2><a class="ver-alugueis" href="#/alugueis">Ver aluguéis ${ic.direita}</a>
+        <button type="button" class="alternar-pilha" data-pilha aria-expanded="${pilhaAberta}">${pilhaAberta ? 'Recolher' : 'Ver todos'} ${ic.direita}</button></div>
+      <div class="cartoes-vidro ${pilhaAberta ? 'aberta' : ''}">
         <a class="vidro amarelo" href="#/alugueis">
           <div class="vidro-topo"><span>A receber</span>${ic.relogio}</div>
           <div class="vidro-valor num">${valorGrande(aReceber)}</div>
@@ -146,6 +149,21 @@ export async function render(el, rota, ctx) {
         }).join('')}</ul>` : vazio(ic.dinheiro, 'Sem aluguéis neste mês', 'Crie um contrato para os aluguéis aparecerem aqui.')}
       </section>
     </div>`;
+
+  // Celular: cartões sobrepostos; tocar na pilha fechada abre, o botão alterna
+  const pilha = el.querySelector('.cartoes-vidro');
+  const botaoPilha = el.querySelector('[data-pilha]');
+  const ehCelular = () => matchMedia('(max-width: 900px)').matches;
+  const abrirPilha = (abrir) => {
+    pilhaAberta = abrir;
+    pilha.classList.toggle('aberta', abrir);
+    botaoPilha.setAttribute('aria-expanded', abrir);
+    botaoPilha.firstChild.textContent = abrir ? 'Recolher ' : 'Ver todos ';
+  };
+  botaoPilha.onclick = () => abrirPilha(!pilhaAberta);
+  pilha.addEventListener('click', (e) => {
+    if (ehCelular() && !pilhaAberta) { e.preventDefault(); e.stopImmediatePropagation(); abrirPilha(true); }
+  }, true);
 
   el.querySelectorAll('[data-ir-atencao]').forEach((a) => {
     a.onclick = (e) => { e.preventDefault(); el.querySelector('#atencao').scrollIntoView({ behavior: 'smooth', block: 'start' }); };

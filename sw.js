@@ -1,6 +1,6 @@
 // Service worker: permite instalar o app e abrir a interface mesmo sem internet.
 // Estratégia "rede primeiro": sempre busca a versão mais nova e usa o cache só se estiver offline.
-const CACHE = 'seubarriga-v5';
+const CACHE = 'seubarriga-v6';
 const ARQUIVOS = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css',
   'vendor/supabase.js', 'vendor/jspdf.umd.min.js',
