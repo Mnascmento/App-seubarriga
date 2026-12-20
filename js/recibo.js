@@ -5,6 +5,7 @@ import { esc, aviso, erro, modal, linkWhats, compartilharOuBaixar, baixarBlob } 
 import { partes, brl, dataBR, competenciaExtenso, vencimentoNoMes } from './calc.js';
 import { gerarRecibo } from './pdf.js';
 import { textoMensagem, varsRecibo } from './mensagens.js';
+import { carregarAssinatura } from './assinatura.js';
 
 const numero = (pag) => String(pag.numero_recibo || '').padStart(6, '0');
 const prefixoDoc = (pag) => `Recibo nº ${numero(pag)}`;
@@ -30,6 +31,7 @@ async function gerarESalvar(pag) {
   const { blob, nome } = await gerarRecibo({
     pagamento: { ...pag, _vencimento: vencimentoNoMes(contrato, a, m) },
     contrato, imovel: imovelDe(contrato), inquilino: inquilinoDe(contrato), config: db.config,
+    assinatura: await carregarAssinatura(),
   });
   await apagarReciboSalvo(pag);
   const caminho = `${db.user.id}/contrato/${contrato.id}/${nome}`;

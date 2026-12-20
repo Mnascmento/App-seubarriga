@@ -574,6 +574,26 @@ input[type="checkbox"] { width: auto; min-height: 0; }
 .previa-msg span { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #2E7D4F; margin-bottom: 3px; }
 .previa-msg span svg { width: 14px; height: 14px; }
 .previa-msg div { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Assinatura (Configurações) */
+.bloco-assin { border-top: 1px solid var(--borda); margin-top: 18px; padding-top: 18px; scroll-margin-top: 16px; }
+.bloco-assin h3 { font-size: 16px; margin: 0; color: var(--azul); }
+.bloco-assin > p { margin: 2px 0 12px; color: var(--texto-3); font-size: 13.5px; }
+.cartao-assin { background: var(--branco); border: 1px dashed #C9D1DC; border-radius: 14px; padding: 14px 16px 12px; max-width: 420px; text-align: center; }
+.folha-assin { height: 84px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1.5px solid var(--texto); padding-bottom: 2px; }
+.folha-assin img { max-height: 80px; max-width: 90%; margin-bottom: -10px; }
+.sem-assin, .carregando-assin { color: var(--texto-3); font-size: 13.5px; align-self: center; }
+.assin-nome { font-weight: 700; font-size: 14px; margin-top: 6px; }
+.botoes-assin { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.botoes-assin label.btn { cursor: pointer; }
+.ajuda-assin { margin: 8px 0 0; font-size: 13px; color: var(--texto-3); }
+.area-assin { position: relative; height: 190px; background: var(--branco); border: 1px solid var(--borda); border-radius: 14px; margin-top: 10px; overflow: hidden; touch-action: none; }
+.area-assin canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; z-index: 1; }
+.linha-assin { position: absolute; left: 10%; right: 10%; bottom: 44px; border-bottom: 1.5px dashed #B8C2CF; }
+.area-assin.previa { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 36px; background-image: linear-gradient(45deg, #F4F6F9 25%, transparent 25%, transparent 75%, #F4F6F9 75%), linear-gradient(45deg, #F4F6F9 25%, transparent 25%, transparent 75%, #F4F6F9 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.area-assin.previa img { position: relative; z-index: 1; max-width: 85%; max-height: 130px; }
+.ajuste-assin { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 12.5px; color: var(--texto-3); }
+.ajuste-assin input { flex: 1; accent-color: var(--azul); }
+
 /* ---------- Impressão ---------- */
 @media (prefers-reduced-motion: reduce) { .vidro, .cartoes-vidro { transition: none !important; } }
 

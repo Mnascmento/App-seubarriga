@@ -3,6 +3,7 @@ import { ic } from '../icones.js';
 import { esc, topo, camposHTML, lerForm, aviso, erro, confirmar, modal, baixarBlob } from '../ui.js';
 import { MODELO_PADRAO, CAMPOS_CONTRATO } from '../contrato-modelo.js';
 import { hojeBR } from '../calc.js';
+import { carregarAssinatura, desenharAssinatura, fotoAssinatura, removerAssinatura } from '../assinatura.js';
 import { TIPOS, CAMPOS, PADRAO, modelo, preencher, exemplo } from '../mensagens.js';
 
 const CAMPOS_PROP = [
@@ -31,6 +32,18 @@ export async function render(el, rota, ctx) {
       <section class="cartao" data-secao="prop"><div class="cab"><h2>Proprietário</h2></div>
         <form class="form" data-f="prop">${camposHTML(CAMPOS_PROP, cfg)}
           <div class="campo"><div><button class="btn" type="submit">Salvar</button></div></div></form>
+        <div class="bloco-assin" data-secao="assinatura">
+          <h3>Assinatura nos recibos</h3>
+          <p>Ela entra sobre a linha de assinatura de todo recibo gerado, que já sai pronto para enviar.</p>
+          <div class="cartao-assin"><div class="folha-assin" data-assin-previa><span class="carregando-assin">Carregando…</span></div>
+            <div class="assin-nome">${esc(cfg.proprietario_nome || 'Seu nome')}</div></div>
+          <div class="botoes-assin">
+            <button type="button" class="btn claro" data-assin-desenhar>${ic.editar} Desenhar</button>
+            <label class="btn claro">${ic.imagem} Enviar foto<input type="file" accept="image/*" hidden data-assin-foto></label>
+            <button type="button" class="btn claro perigo-claro" data-assin-remover hidden>${ic.lixeira} Remover</button>
+          </div>
+          <p class="ajuda-assin">Para a foto: assine com caneta escura em papel branco, fotografe de perto, com boa luz e sem sombra.</p>
+        </div>
       </section>
 
       <section class="cartao" data-secao="avisos"><div class="cab"><h2>Avisos</h2></div>
@@ -82,6 +95,7 @@ export async function render(el, rota, ctx) {
     };
   });
   ligarMensagens(el);
+  ligarAssinatura(el);
   el.querySelector('[data-salvar-modelo]').onclick = async () => {
     const t = el.querySelector('[data-modelo]').value;
     try { await salvar({ modelo_contrato: t.trim() === MODELO_PADRAO.trim() ? null : t }, 'Modelo de contrato salvo.'); } catch (e) { erro(e); }
@@ -159,4 +173,22 @@ function ligarMensagens(el) {
       else erro(er);
     } finally { e.target.disabled = false; }
   };
+}
+
+// ---------- Assinatura ----------
+async function ligarAssinatura(el) {
+  const previa = el.querySelector('[data-assin-previa]');
+  const remover = el.querySelector('[data-assin-remover]');
+  const mostrar = async () => {
+    const a = await carregarAssinatura();
+    previa.innerHTML = a ? `<img src="${a}" alt="Sua assinatura">` : '<span class="sem-assin">Nenhuma assinatura cadastrada</span>';
+    remover.hidden = !a;
+  };
+  el.querySelector('[data-assin-desenhar]').onclick = () => desenharAssinatura(mostrar);
+  el.querySelector('[data-assin-foto]').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) fotoAssinatura(f, mostrar); };
+  remover.onclick = async () => {
+    if (!(await confirmar('Remover a assinatura? Os próximos recibos saem só com a linha para assinar à mão.', { titulo: 'Remover assinatura', ok: 'Remover', perigo: true }))) return;
+    try { await removerAssinatura(); aviso('Assinatura removida.'); mostrar(); } catch (e) { erro(e); }
+  };
+  mostrar();
 }

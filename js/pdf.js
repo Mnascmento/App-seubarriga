@@ -24,7 +24,7 @@ function novoDoc() {
   return new jsPDF({ unit: 'mm', format: 'a4' });
 }
 
-export async function gerarRecibo({ pagamento, contrato, imovel, inquilino, config }) {
+export async function gerarRecibo({ pagamento, contrato, imovel, inquilino, config, assinatura = null }) {
   const doc = novoDoc();
   const L = 210, M = 20;
   const img = await logo();
@@ -78,6 +78,15 @@ export async function gerarRecibo({ pagamento, contrato, imovel, inquilino, conf
   const cidade = config.proprietario_cidade ? `${config.proprietario_cidade}, ` : '';
   doc.text(`${cidade}${dataExtenso(pagamento.data_pagamento || hojeBR())}.`, M, y);
   y += 30;
+  if (assinatura) {
+    // Assinatura sobre a linha, proporcional, no máximo 70 × 24 mm
+    try {
+      const { width: iw, height: ih } = doc.getImageProperties(assinatura);
+      const esc = Math.min(70 / iw, 24 / ih);
+      const w = iw * esc, h = ih * esc;
+      doc.addImage(assinatura, 'PNG', L / 2 - w / 2, y - h + 3, w, h);
+    } catch { /* sem assinatura se a imagem falhar */ }
+  }
   doc.setDrawColor(30, 42, 58); doc.line(L / 2 - 45, y, L / 2 + 45, y);
   doc.setFont('helvetica', 'bold'); doc.text(config.proprietario_nome || 'Locador(a)', L / 2, y + 6, { align: 'center' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...CINZA);
