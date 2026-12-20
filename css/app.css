@@ -423,9 +423,19 @@ input[type="checkbox"] { width: auto; min-height: 0; }
       radial-gradient(70% 45% at 90% 0%, rgba(242, 185, 59, .18), transparent 60%),
       linear-gradient(180deg, #183B63 0%, #24528A 38%, #183B63 75%, #10294A 100%); }
   .hero-valor { font-size: 38px; }
-  .cartoes-vidro { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; }
-  .cartoes-vidro::-webkit-scrollbar { display: none; }
-  .vidro { flex: 0 0 72%; scroll-snap-align: start; scroll-margin-left: 16px; }
+  /* Celular: cartões empilhados, um embaixo do outro */
+  .cartoes-vidro { display: flex; flex-direction: column; gap: 10px; }
+  .vidro {
+    min-height: 0; padding: 14px 16px; gap: 2px 12px;
+    display: grid; grid-template-columns: 1fr auto; grid-template-areas: "topo topo" "valor rodape";
+    align-items: end;
+  }
+  .vidro:hover { transform: none; }
+  .vidro-topo { grid-area: topo; }
+  .vidro-topo svg { width: 20px; height: 20px; }
+  .vidro-valor { grid-area: valor; font-size: 24px; }
+  .vidro-rodape { grid-area: rodape; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; padding-bottom: 4px; }
+  .vidro-rodape .vidro-barra { flex: none; width: 80px; margin-top: 4px; }
   .grupos-alerta { grid-template-columns: minmax(0, 1fr); }
   .cartao { padding: 16px; }
   .kpi .valor { font-size: 21px; }
