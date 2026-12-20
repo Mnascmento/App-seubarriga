@@ -557,6 +557,23 @@ input[type="checkbox"] { width: auto; min-height: 0; }
 .caixa-info.alerta-encerrar svg { color: var(--amarelo-texto); }
 .caixa-info[hidden] { display: none; }
 
+/* Mensagens do WhatsApp (Configurações) */
+.bloco-msg { border-top: 1px solid var(--borda); padding: 18px 0 6px; }
+.bloco-msg:first-child { border-top: 0; padding-top: 4px; }
+.bloco-msg-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.bloco-msg-cab h3 { font-size: 16px; margin: 0; color: var(--azul); }
+.bloco-msg-cab p { margin: 2px 0 0; color: var(--texto-3); font-size: 13.5px; }
+.bloco-msg-cab .link-btn { font-size: 13px; white-space: nowrap; }
+.versao-msg { background: var(--fundo); border: 1px solid var(--borda); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.texto-versao { width: 100%; min-height: 130px; resize: vertical; border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.45; background: var(--branco); color: var(--texto); }
+.texto-versao:focus { outline: 2px solid var(--azul-claro); border-color: var(--azul); }
+.chips-campos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip-campo { border: 0; background: var(--azul-claro); color: var(--azul); border-radius: 99px; padding: 4px 10px; font-size: 12.5px; font-family: ui-monospace, Menlo, monospace; cursor: pointer; }
+.chip-campo:hover { background: #D4DFEC; }
+.previa-msg { background: #E7F5E9; border-radius: 12px 12px 12px 4px; padding: 9px 12px; font-size: 14px; color: #1F3B2B; }
+.previa-msg span { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #2E7D4F; margin-bottom: 3px; }
+.previa-msg span svg { width: 14px; height: 14px; }
+.previa-msg div { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* ---------- Impressão ---------- */
 @media (prefers-reduced-motion: reduce) { .vidro, .cartoes-vidro { transition: none !important; } }
 

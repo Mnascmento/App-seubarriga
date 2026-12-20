@@ -3,6 +3,7 @@ import { ic } from '../icones.js';
 import { esc, topo, camposHTML, lerForm, aviso, erro, confirmar, modal, baixarBlob } from '../ui.js';
 import { MODELO_PADRAO, CAMPOS_CONTRATO } from '../contrato-modelo.js';
 import { hojeBR } from '../calc.js';
+import { TIPOS, CAMPOS, PADRAO, modelo, preencher, exemplo } from '../mensagens.js';
 
 const CAMPOS_PROP = [
   { nome: 'proprietario_nome', rotulo: 'Nome completo', col: 6, ajuda: 'Sai nos recibos e contratos como quem recebe (locador).' },
@@ -25,7 +26,7 @@ export async function render(el, rota, ctx) {
   const cfg = { dias_aviso_vencimento: 5, dias_aviso_fim_contrato: 60, ...db.config };
   const modelo = cfg.modelo_contrato || MODELO_PADRAO;
   el.innerHTML = `
-    <div class="topo"><div><a class="voltar so-celular" href="#/mais">${ic.esquerda} Mais</a><h1>Configurações</h1><div class="sub">Seus dados, avisos e modelo de contrato.</div></div></div>
+    <div class="topo"><div><a class="voltar so-celular" href="#/mais">${ic.esquerda} Mais</a><h1>Configurações</h1><div class="sub">Seus dados, avisos, mensagens e modelo de contrato.</div></div></div>
     <div class="conteudo pilha" style="max-width:900px">
       <section class="cartao" data-secao="prop"><div class="cab"><h2>Proprietário</h2></div>
         <form class="form" data-f="prop">${camposHTML(CAMPOS_PROP, cfg)}
@@ -36,6 +37,12 @@ export async function render(el, rota, ctx) {
         <form class="form" data-f="avisos">${camposHTML(CAMPOS_AVISOS, cfg)}
           <div class="campo"><div><button class="btn" type="submit">Salvar</button></div>
           <span class="ajuda">Os avisos também aparecem no Painel sempre que você abre o app. O envio por e-mail depende da configuração do GitHub descrita no README.</span></div></form>
+      </section>
+
+      <section class="cartao" data-secao="mensagens"><div class="cab"><h2>Mensagens do WhatsApp</h2></div>
+        <p style="margin:0 0 14px;color:var(--texto-2);font-size:14px">Estas são as mensagens que o botão WhatsApp envia ao inquilino. Toque num campo azul para inserir no texto: ele é trocado pelos dados reais na hora de enviar (nome, valor, data…).</p>
+        <div data-msgs></div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn" data-salvar-msgs>Salvar mensagens</button></div>
       </section>
 
       <section class="cartao" data-secao="modelo"><div class="cab"><h2>Modelo de contrato</h2>
@@ -74,6 +81,7 @@ export async function render(el, rota, ctx) {
       try { await salvar(lerForm(f, campos)); } catch (er) { erro(er); } finally { b.disabled = false; }
     };
   });
+  ligarMensagens(el);
   el.querySelector('[data-salvar-modelo]').onclick = async () => {
     const t = el.querySelector('[data-modelo]').value;
     try { await salvar({ modelo_contrato: t.trim() === MODELO_PADRAO.trim() ? null : t }, 'Modelo de contrato salvo.'); } catch (e) { erro(e); }
@@ -108,4 +116,47 @@ export async function render(el, rota, ctx) {
     db.motor.apagarTudo(); location.reload();
   });
   el.querySelector('[data-sair-demo]')?.addEventListener('click', () => { ativarDemo(false); location.hash = ''; location.reload(); });
+}
+
+// ---------- Mensagens do WhatsApp ----------
+function ligarMensagens(el) {
+  const caixa = el.querySelector('[data-msgs]');
+  const ex = exemplo();
+  caixa.innerHTML = Object.entries(TIPOS).map(([tipo, info]) => `
+    <div class="bloco-msg" data-tipo="${tipo}">
+      <div class="bloco-msg-cab"><div><h3>${info.titulo}</h3><p>${info.descricao}</p></div>
+        <button type="button" class="link-btn" data-restaurar-msg>Restaurar padrão</button></div>
+      <div class="versao-msg">
+        <textarea class="texto-versao" aria-label="Mensagem: ${esc(info.titulo)}">${esc(modelo(tipo))}</textarea>
+        <div class="chips-campos">${info.campos.map((c) => `<button type="button" class="chip-campo" data-campo="${c}" title="${esc(CAMPOS[c][0])}">{${c}}</button>`).join('')}</div>
+        <div class="previa-msg"><span>${ic.whats} Prévia</span><div data-previa></div></div>
+      </div>
+    </div>`).join('');
+  const previa = (b) => { b.querySelector('[data-previa]').textContent = preencher(b.querySelector('.texto-versao').value, ex); };
+  caixa.querySelectorAll('.bloco-msg').forEach(previa);
+  caixa.addEventListener('input', (e) => { const b = e.target.closest('.bloco-msg'); if (b) previa(b); });
+  caixa.addEventListener('click', (e) => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const b = btn.closest('.bloco-msg'); const ta = b.querySelector('.texto-versao');
+    if (btn.dataset.campo) {
+      ta.setRangeText(`{${btn.dataset.campo}}`, ta.selectionStart, ta.selectionEnd, 'end'); ta.focus();
+    } else if ('restaurarMsg' in btn.dataset) {
+      ta.value = PADRAO[b.dataset.tipo];
+    }
+    previa(b);
+  });
+  el.querySelector('[data-salvar-msgs]').onclick = async (e) => {
+    const mensagens = {};
+    for (const b of caixa.querySelectorAll('.bloco-msg')) {
+      const tipo = b.dataset.tipo, t = b.querySelector('.texto-versao').value;
+      if (!t.trim()) { aviso(`A mensagem "${TIPOS[tipo].titulo}" está vazia.`, 'erro'); return; }
+      if (t.trim() !== PADRAO[tipo].trim()) mensagens[tipo] = t;
+    }
+    e.target.disabled = true;
+    try { await salvar({ mensagens: Object.keys(mensagens).length ? mensagens : null }, 'Mensagens salvas.'); }
+    catch (er) {
+      if (/mensagens/.test(er.message || '')) erro(new Error('Falta atualizar o banco: rode no Supabase (SQL Editor) o comando da seção "Atualizações do banco" do README.'));
+      else erro(er);
+    } finally { e.target.disabled = false; }
+  };
 }

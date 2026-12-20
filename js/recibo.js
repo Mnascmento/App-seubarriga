@@ -4,6 +4,7 @@ import { ic } from './icones.js';
 import { esc, aviso, erro, modal, linkWhats, compartilharOuBaixar, baixarBlob } from './ui.js';
 import { partes, brl, dataBR, competenciaExtenso, vencimentoNoMes } from './calc.js';
 import { gerarRecibo } from './pdf.js';
+import { textoMensagem, varsRecibo } from './mensagens.js';
 
 const numero = (pag) => String(pag.numero_recibo || '').padStart(6, '0');
 const prefixoDoc = (pag) => `Recibo nº ${numero(pag)}`;
@@ -42,14 +43,6 @@ async function gerarESalvar(pag) {
   return { blob, nome, caminho, contrato };
 }
 
-function mensagemRecibo(pag, contrato, link) {
-  const inq = inquilinoDe(contrato), imo = imovelDe(contrato);
-  const primeiro = (inq.nome || '').split(' ')[0];
-  return `Olá, ${primeiro}! Segue o recibo do aluguel de ${competenciaExtenso(pag.competencia)} do imóvel ${imo.apelido}, no valor de ${brl(pag.valor_pago)}, pago em ${dataBR(pag.data_pagamento)}.`
-    + (link ? `\n\nRecibo (PDF): ${link}` : '')
-    + '\n\nObrigado!';
-}
-
 /**
  * Gera, salva e envia o recibo.
  * modo 'whats': abre a conversa do inquilino com a mensagem e o link do PDF.
@@ -75,7 +68,7 @@ export async function enviarRecibo(pag, modo = 'whats') {
       return;
     }
     const link = await db.motor.linkPublico(r.caminho);
-    const url = linkWhats(inq.telefone, mensagemRecibo(pag, contrato, link));
+    const url = linkWhats(inq.telefone, textoMensagem('recibo', varsRecibo(pag, contrato, link)));
     if (janela && !janela.closed) { janela.location.href = url; aviso('Recibo salvo em Documentos.'); }
     else telaReciboPronto(pag, r, url);
   } catch (e) { janela?.close(); erro(e); }

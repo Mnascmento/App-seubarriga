@@ -15,8 +15,12 @@ create table if not exists public.configuracoes (
   dias_aviso_vencimento int not null default 5,
   dias_aviso_fim_contrato int not null default 60,
   modelo_contrato text,             -- texto do contrato com {{campos}}; vazio = modelo padrão
+  mensagens jsonb,                  -- mensagens de WhatsApp personalizadas; vazio = padrão
   atualizado_em timestamptz not null default now()
 );
+
+-- Atualização para quem criou o banco antes desta coluna existir
+alter table public.configuracoes add column if not exists mensagens jsonb;
 
 create table if not exists public.imoveis (
   id uuid primary key default gen_random_uuid(),

@@ -56,6 +56,18 @@ A tarefa roda **todo dia às 07:17** (horário de Brasília). Ela só manda e-ma
 
 ---
 
+## Atualizações do banco
+
+Se você criou o banco antes de uma destas novidades, rode o comando no Supabase (**SQL Editor → New query → Run**). Rodar de novo não faz mal.
+
+**Mensagens do WhatsApp editáveis** (dezembro/2026):
+```sql
+alter table public.configuracoes add column if not exists mensagens jsonb;
+notify pgrst, 'reload schema';
+```
+
+---
+
 ## Perguntas frequentes
 
 **O Supabase grátis "pausa" o projeto?**

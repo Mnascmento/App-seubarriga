@@ -9,6 +9,7 @@ const ITENS = [
   { href: '#/documentos', icone: 'pasta', texto: 'Documentos' },
   { href: '#/config?secao=prop', icone: 'perfil', texto: 'Meus dados' },
   { href: '#/config?secao=avisos', icone: 'sino', texto: 'Avisos e notificações' },
+  { href: '#/config?secao=mensagens', icone: 'whats', texto: 'Mensagens do WhatsApp' },
   { href: '#/config?secao=modelo', icone: 'contrato', texto: 'Modelo de contrato' },
   { href: '#/config?secao=conta', icone: 'cadeado', texto: 'Conta e segurança' },
 ];

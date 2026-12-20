@@ -2,28 +2,16 @@ import { db, imovelDe, inquilinoDe } from '../db.js';
 import { ic } from '../icones.js';
 import { esc, linkWhats, vazio, iniciais } from '../ui.js';
 import { registrarPagamento } from './alugueis.js';
+import { botaoWhatsCobranca } from '../mensagens.js';
 import { encerrarContrato } from './contratos.js';
 import { porId } from '../db.js';
 import { hojeBR, partes, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, MESES_CURTOS, competenciaExtenso } from '../calc.js';
 
 let pilhaAberta = false;
 
-export function mensagemWhats(cob, tipo) {
-  const inq = inquilinoDe(cob.contrato), imo = imovelDe(cob.contrato);
-  const primeiro = (inq.nome || '').split(' ')[0];
-  const mes = competenciaExtenso(cob.competencia);
-  if (tipo === 'atrasado') {
-    return `Olá, ${primeiro}! Tudo bem? O aluguel de ${mes} do imóvel ${imo.apelido}, no valor de ${brl(cob.valor)}, com vencimento em ${dataBR(cob.vencimento)}, ainda consta em aberto aqui. Consegue verificar, por favor? Obrigado!`;
-  }
-  const quando = cob.vencimento === hojeBR() ? 'vence hoje' : `vence em ${dataBR(cob.vencimento)}`;
-  return `Olá, ${primeiro}! Tudo bem? Passando para lembrar que o aluguel de ${mes} do imóvel ${imo.apelido}, no valor de ${brl(cob.valor)}, ${quando}. Qualquer dúvida, estou à disposição!`;
-}
-
+/** Botão de WhatsApp com a mensagem escolhida em Configurações → Mensagens. */
 export function botaoWhats(cob, tipo, pequeno = true) {
-  const inq = inquilinoDe(cob.contrato);
-  const url = linkWhats(inq.telefone, mensagemWhats(cob, tipo));
-  if (!url) return '';
-  return `<a class="btn whats ${pequeno ? 'pequeno' : ''}" href="${esc(url)}" target="_blank" rel="noopener">${ic.whats} WhatsApp</a>`;
+  return botaoWhatsCobranca(cob, tipo === 'atrasado' ? 'atrasado' : 'vencendo', pequeno);
 }
 
 function cartaoAlertaCobranca(cob, tipo) {
