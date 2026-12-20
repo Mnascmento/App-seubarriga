@@ -10,6 +10,7 @@ import * as contratos from './views/contratos.js';
 import * as documentos from './views/documentos.js';
 import * as relatorios from './views/relatorios.js';
 import * as config from './views/config.js';
+import * as mais from './views/mais.js';
 
 const app = document.getElementById('app');
 
@@ -22,10 +23,11 @@ const ROTAS = {
   documentos: { view: documentos, titulo: 'Documentos', icone: ic.pasta },
   relatorios: { view: relatorios, titulo: 'Relatórios', icone: ic.grafico },
   config: { view: config, titulo: 'Configurações', icone: ic.config },
+  mais: { view: mais, titulo: 'Mais', icone: ic.menu },
 };
 const MENU_LATERAL = ['painel', 'alugueis', 'contratos', 'imoveis', 'inquilinos', 'documentos', 'relatorios'];
 const NAV_MOVEL = ['painel', 'alugueis', 'contratos', 'relatorios'];
-const MAIS_MOVEL = ['imoveis', 'inquilinos', 'documentos', 'config'];
+const MAIS_MOVEL = ['mais', 'imoveis', 'inquilinos', 'documentos', 'config'];
 
 function lerRota() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -59,18 +61,19 @@ function layout() {
       <button class="fab" data-novo aria-label="Novo">${ic.mais}</button>
       <nav class="nav-movel" aria-label="Navegação">
         ${NAV_MOVEL.map((r) => `<a href="#/${r}" data-rota="${r}">${ROTAS[r].icone}${ROTAS[r].titulo}</a>`).join('')}
-        <button type="button" data-mais>${ic.menu}Mais</button>
+        <a href="#/mais" data-mais>${ic.menu}Mais</a>
       </nav>
     </div>`;
   app.querySelectorAll('[data-novo]').forEach((b) => { b.onclick = menuNovo; });
   app.querySelectorAll('[data-sair]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); sair(); }; });
-  app.querySelector('[data-mais]').onclick = menuMais;
 }
 
 function marcarAtivo(nome) {
   app.querySelectorAll('[data-rota]').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === nome));
   const mais = app.querySelector('[data-mais]');
   mais?.classList.toggle('ativo', MAIS_MOVEL.includes(nome));
+  const fab = app.querySelector('.fab');
+  if (fab) fab.hidden = nome === 'mais';
 }
 
 function menuNovo() {
@@ -85,18 +88,6 @@ function menuNovo() {
     corpo: `<ul class="lista folha-mais">${opcoes.map(([, i, t, s, h]) => `<li><a href="${h}" data-ir><div class="avatar">${i}</div><div class="info"><div class="t">${t}</div><div class="s">${s}</div></div></a></li>`).join('')}</ul>`,
   });
   m.el.querySelectorAll('[data-ir]').forEach((a) => { a.onclick = () => { m.fechar(); if (location.hash === a.getAttribute('href')) render(); }; });
-}
-
-function menuMais() {
-  const m = modal({
-    titulo: 'Mais', tamanho: 'pequeno',
-    corpo: `<ul class="lista folha-mais">
-      ${MAIS_MOVEL.map((r) => `<li><a href="#/${r}" data-ir><div class="avatar">${ROTAS[r].icone}</div><div class="info"><div class="t">${ROTAS[r].titulo}</div></div></a></li>`).join('')}
-      <li><a href="#" data-sair-m><div class="avatar vermelho">${ic.sair}</div><div class="info"><div class="t">Sair</div></div></a></li>
-    </ul>`,
-  });
-  m.el.querySelectorAll('[data-ir]').forEach((a) => { a.onclick = () => m.fechar(); });
-  m.el.querySelector('[data-sair-m]').onclick = (e) => { e.preventDefault(); m.fechar(); sair(); };
 }
 
 async function sair() {
@@ -115,7 +106,7 @@ export async function render() {
   marcarAtivo(rota.nome);
   const n = ++renderizando;
   try {
-    await ROTAS[rota.nome].view.render(pagina, rota, { render, irPara });
+    await ROTAS[rota.nome].view.render(pagina, rota, { render, irPara, sair });
     if (n === renderizando) {
       document.title = `${ROTAS[rota.nome].titulo} · Seu Barriga`;
     }

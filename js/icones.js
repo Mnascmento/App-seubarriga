@@ -34,5 +34,8 @@ export const ic = {
   fimContrato: s('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4"/>'),
   busca: s('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
   sino: s('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
+  perfil: s('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.4a6.5 6.5 0 0 1 11.6 0"/>'),
+  cadeado: s('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  seta: s('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   ok: s('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
 };

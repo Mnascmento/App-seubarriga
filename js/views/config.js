@@ -25,20 +25,20 @@ export async function render(el, rota, ctx) {
   const cfg = { dias_aviso_vencimento: 5, dias_aviso_fim_contrato: 60, ...db.config };
   const modelo = cfg.modelo_contrato || MODELO_PADRAO;
   el.innerHTML = `
-    ${topo('Configurações', 'Seus dados, avisos e modelo de contrato.')}
+    <div class="topo"><div><a class="voltar so-celular" href="#/mais">${ic.esquerda} Mais</a><h1>Configurações</h1><div class="sub">Seus dados, avisos e modelo de contrato.</div></div></div>
     <div class="conteudo pilha" style="max-width:900px">
-      <section class="cartao"><div class="cab"><h2>Proprietário</h2></div>
+      <section class="cartao" data-secao="prop"><div class="cab"><h2>Proprietário</h2></div>
         <form class="form" data-f="prop">${camposHTML(CAMPOS_PROP, cfg)}
           <div class="campo"><div><button class="btn" type="submit">Salvar</button></div></div></form>
       </section>
 
-      <section class="cartao"><div class="cab"><h2>Avisos</h2></div>
+      <section class="cartao" data-secao="avisos"><div class="cab"><h2>Avisos</h2></div>
         <form class="form" data-f="avisos">${camposHTML(CAMPOS_AVISOS, cfg)}
           <div class="campo"><div><button class="btn" type="submit">Salvar</button></div>
           <span class="ajuda">Os avisos também aparecem no Painel sempre que você abre o app. O envio por e-mail depende da configuração do GitHub descrita no README.</span></div></form>
       </section>
 
-      <section class="cartao"><div class="cab"><h2>Modelo de contrato</h2>
+      <section class="cartao" data-secao="modelo"><div class="cab"><h2>Modelo de contrato</h2>
         <button class="btn claro pequeno" data-campos>Ver campos disponíveis</button></div>
         <p style="margin:0 0 12px;color:var(--texto-2);font-size:14px">Campos entre <code>{{ }}</code> são preenchidos com os dados do contrato. Linhas que começam com "CLÁUSULA" saem em negrito; "# " vira título; <code>[ASSINATURAS]</code> insere as linhas de assinatura.
           <b>Recomendo que um advogado revise o texto uma vez.</b></p>
@@ -49,7 +49,7 @@ export async function render(el, rota, ctx) {
         </div>
       </section>
 
-      <section class="cartao"><div class="cab"><h2>Conta e dados</h2></div>
+      <section class="cartao" data-secao="conta"><div class="cab"><h2>Conta e dados</h2></div>
         <dl class="dados" style="margin-bottom:16px">
           <div><dt>Conectado como</dt><dd>${esc(db.user?.email || '')}</dd></div>
           <div><dt>Armazenamento</dt><dd>${modoDemo() ? 'Modo demonstração (só neste navegador)' : 'Supabase (nuvem)'}</dd></div>
@@ -61,6 +61,9 @@ export async function render(el, rota, ctx) {
         </div>
       </section>
     </div>`;
+
+  const secao = rota.query.get('secao');
+  if (secao) requestAnimationFrame(() => el.querySelector(`[data-secao="${secao}"]`)?.scrollIntoView({ block: 'start' }));
 
   el.querySelectorAll('[data-f]').forEach((f) => {
     const campos = f.dataset.f === 'prop' ? CAMPOS_PROP : CAMPOS_AVISOS;
