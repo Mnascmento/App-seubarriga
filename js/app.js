@@ -156,10 +156,7 @@ function telaLogin() {
         <div class="campo"><button class="btn" type="submit" id="b-entrar">Entrar</button></div>
       </form>
       <p style="text-align:center;margin:14px 0 0"><button class="link-btn" id="b-esqueci">Esqueci minha senha</button></p>
-      <p style="text-align:center;margin:4px 0 0;font-size:13px">
-        <button class="link-btn" id="b-demo" style="font-weight:500;color:var(--texto-2)">Ver demonstração</button>
-        ${cfg && !cfg.fixa ? `· <button class="link-btn" id="b-trocar" style="font-weight:500;color:var(--texto-2)">Trocar projeto</button>` : ''}
-      </p>
+      ${cfg && !cfg.fixa ? `<p style="text-align:center;margin:4px 0 0;font-size:13px"><button class="link-btn" id="b-trocar" style="font-weight:500;color:var(--texto-2)">Trocar projeto</button></p>` : ''}
     </div></div>`;
   $('#f-login').onsubmit = async (e) => {
     e.preventDefault();
@@ -173,7 +170,6 @@ function telaLogin() {
     if (!email) { aviso('Digite seu e-mail primeiro.', 'erro'); $('#l-email').focus(); return; }
     try { await db.motor.recuperarSenha(email); aviso('Enviamos um link para redefinir a senha no seu e-mail.'); } catch (er) { erro(er); }
   };
-  $('#b-demo').onclick = () => { ativarDemo(true); iniciar(); };
   const trocar = $('#b-trocar');
   if (trocar) trocar.onclick = () => { localStorage.removeItem('seubarriga:supabase'); iniciar(); };
 }

@@ -9,7 +9,7 @@ recibos em PDF, avisos de vencimento/atraso/fim de contrato (no app e por e-mail
 - **Dados:** Supabase, plano grátis (banco + login + 1 GB para documentos). Celular e computador ficam sincronizados.
 - **E-mails e "manter acordado":** GitHub Actions (grátis) roda uma vez por dia.
 
-Quer só ver como é? Abra o app e toque em **"Ver demonstração"**: ele abre com dados de exemplo, que ficam salvos só no seu navegador.
+Quer só ver como é antes de configurar? Enquanto o `config.js` estiver vazio, a tela de primeiro acesso tem o link **"Abrir com dados de exemplo"**: o app abre com dados fictícios, salvos só no seu navegador. Depois de configurado, a tela de login mostra apenas e-mail e senha.
 
 ---
 
