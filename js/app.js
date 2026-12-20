@@ -37,15 +37,10 @@ function lerRota() {
 export function irPara(hash) { location.hash = hash; }
 
 // ---------- Layout ----------
-function marca() {
-  return `<a class="marca" href="#/painel"><img src="icons/logo.svg" alt=""><strong>Seu <span>Barriga</span></strong></a>`;
-}
-
 function layout() {
   app.innerHTML = `
     <div class="layout">
       <aside class="lateral">
-        ${marca()}
         <button class="btn amarelo btn-novo-lateral" data-novo>${ic.mais} Novo</button>
         <div class="rotulo">Menu</div>
         <ul class="menu">${MENU_LATERAL.map((r) => `<li><a href="#/${r}" data-rota="${r}">${ROTAS[r].icone}${ROTAS[r].titulo}</a></li>`).join('')}</ul>
@@ -58,9 +53,10 @@ function layout() {
         </div>
       </aside>
       <div class="principal">
-        <header class="barra-movel">${marca()}<button class="btn amarelo pequeno" data-novo>${ic.mais} Novo</button></header>
+        <div class="barra-movel" aria-hidden="true"></div>
         <main id="pagina"></main>
       </div>
+      <button class="fab" data-novo aria-label="Novo">${ic.mais}</button>
       <nav class="nav-movel" aria-label="Navegação">
         ${NAV_MOVEL.map((r) => `<a href="#/${r}" data-rota="${r}">${ROTAS[r].icone}${ROTAS[r].titulo}</a>`).join('')}
         <button type="button" data-mais>${ic.menu}Mais</button>
