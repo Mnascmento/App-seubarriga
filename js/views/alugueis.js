@@ -1,9 +1,9 @@
 import { db, recarregar, imovelDe, inquilinoDe, porId } from '../db.js';
 import { ic } from '../icones.js';
-import { esc, topo, modalForm, confirmar, aviso, erro, vazio, etiquetaStatus, iniciais, compartilharOuBaixar } from '../ui.js';
-import { hojeBR, partes, addMeses, cobrancasDoMes, brl, dataBR, MESES, competenciaExtenso, vencimentoNoMes } from '../calc.js';
+import { esc, topo, modalForm, confirmar, aviso, erro, vazio, etiquetaStatus, iniciais } from '../ui.js';
+import { hojeBR, partes, addMeses, cobrancasDoMes, brl, dataBR, MESES, competenciaExtenso } from '../calc.js';
 import { botaoWhats } from './painel.js';
-import { gerarRecibo } from '../pdf.js';
+import { opcoesRecibo, apagarReciboSalvo, docDoRecibo } from '../recibo.js';
 
 const FORMAS = ['Pix', 'Dinheiro', 'Transferência', 'Depósito', 'Boleto', 'Cartão', 'Outro'].map((f) => [f, f]);
 
@@ -26,32 +26,21 @@ export function registrarPagamento(cob, aoSalvar, pagamentoExistente = null) {
       else pag = await db.motor.inserir('pagamentos', { ...d, contrato_id: cob.contrato.id, competencia: cob.competencia });
       await recarregar('pagamentos');
       aoSalvar?.();
-      aviso(pagamentoExistente ? 'Pagamento atualizado.' : `Pagamento de ${inq.nome?.split(' ')[0] || ''} registrado!`);
-      if (!pagamentoExistente) oferecerRecibo(pag);
+      if (!pagamentoExistente) {
+        opcoesRecibo(pag, { titulo: 'Pagamento registrado!', texto: `Enviar o recibo para ${inq.nome?.split(' ')[0] || 'o inquilino'}?` });
+      } else if (docDoRecibo(pag)) {
+        opcoesRecibo(pag, { titulo: 'Pagamento atualizado', texto: 'O recibo salvo ficou desatualizado. Gerar de novo e reenviar?' });
+      } else aviso('Pagamento atualizado.');
     },
   }).el.querySelector('.corpo').insertAdjacentHTML('afterbegin',
     `<p style="margin:0 0 14px;color:var(--texto-2)"><b style="color:var(--texto)">${esc(imo.apelido)}</b> · ${esc(inq.nome)}<br>Vencimento ${dataBR(cob.vencimento)} · ${brl(cob.valor)}</p>`);
 }
 
-async function oferecerRecibo(pag) {
-  if (await confirmar('Quer gerar o recibo deste pagamento agora?', { titulo: 'Recibo', ok: 'Gerar recibo' })) emitirRecibo(pag);
-}
-
-export async function emitirRecibo(pag) {
-  try {
-    const contrato = porId('contratos', pag.contrato_id);
-    const [a, m] = partes(pag.competencia);
-    const { blob, nome } = await gerarRecibo({
-      pagamento: { ...pag, _vencimento: vencimentoNoMes(contrato, a, m) },
-      contrato, imovel: imovelDe(contrato), inquilino: inquilinoDe(contrato), config: db.config,
-    });
-    await compartilharOuBaixar(blob, nome, 'Recibo de aluguel');
-  } catch (e) { erro(e); }
-}
+export function emitirRecibo(pag) { opcoesRecibo(pag); }
 
 export async function desfazerPagamento(pag, aoSalvar) {
-  if (!(await confirmar(`Desfazer o pagamento de ${competenciaExtenso(pag.competencia)}? O aluguel volta a ficar em aberto.`, { titulo: 'Desfazer pagamento', ok: 'Desfazer', perigo: true }))) return;
-  try { await db.motor.excluir('pagamentos', pag.id); await recarregar('pagamentos'); aviso('Pagamento desfeito.'); aoSalvar?.(); }
+  if (!(await confirmar(`Desfazer o pagamento de ${competenciaExtenso(pag.competencia)}? O aluguel volta a ficar em aberto e o recibo salvo é apagado.`, { titulo: 'Desfazer pagamento', ok: 'Desfazer', perigo: true }))) return;
+  try { await apagarReciboSalvo(pag); await db.motor.excluir('pagamentos', pag.id); await recarregar('pagamentos'); aviso('Pagamento desfeito.'); aoSalvar?.(); }
   catch (e) { erro(e); }
 }
 

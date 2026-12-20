@@ -83,6 +83,7 @@ export function criarMotorDemo() {
     },
     async urlArquivo(caminho) { return dados.arquivos[caminho]; },
     async excluirArquivo(caminho) { delete dados.arquivos[caminho]; salvar(); },
+    async linkPublico() { return null; }, // na demonstração o arquivo fica só no navegador
     apagarTudo() { localStorage.removeItem(CHAVE); },
   };
 }

@@ -39,6 +39,8 @@ function criarMotorSupabase({ url, chave }) {
     async enviarArquivo(caminho, blob) { ok(await sb.storage.from('documentos').upload(caminho, blob, { contentType: blob.type, upsert: false })); },
     async urlArquivo(caminho) { return ok(await sb.storage.from('documentos').createSignedUrl(caminho, 300)).signedUrl; },
     async excluirArquivo(caminho) { ok(await sb.storage.from('documentos').remove([caminho])); },
+    // Link que o inquilino consegue abrir (válido por 1 ano), usado no envio do recibo.
+    async linkPublico(caminho) { return ok(await sb.storage.from('documentos').createSignedUrl(caminho, 60 * 60 * 24 * 365)).signedUrl; },
   };
 }
 
