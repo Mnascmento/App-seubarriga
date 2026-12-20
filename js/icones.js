@@ -33,5 +33,6 @@ export const ic = {
   impressora: s('<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
   fimContrato: s('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4"/>'),
   busca: s('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  sino: s('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
   ok: s('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
 };

@@ -1,8 +1,8 @@
 import { db, imovelDe, inquilinoDe } from '../db.js';
 import { ic } from '../icones.js';
-import { esc, topo, linkWhats, vazio, iniciais } from '../ui.js';
+import { esc, linkWhats, vazio, iniciais } from '../ui.js';
 import { registrarPagamento } from './alugueis.js';
-import { hojeBR, partes, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, competenciaExtenso } from '../calc.js';
+import { hojeBR, partes, cobrancasDoMes, calcularAlertas, contratoAtivo, brl, dataBR, MESES, MESES_CURTOS, competenciaExtenso } from '../calc.js';
 
 export function mensagemWhats(cob, tipo) {
   const inq = inquilinoDe(cob.contrato), imo = imovelDe(cob.contrato);
@@ -53,6 +53,13 @@ function grupoAlertas(titulo, icone, cor, itens, html, textoVazio) {
   </div>`;
 }
 
+/** Valor com os centavos mais claros, como no saldo de apps de banco. */
+function valorGrande(v) {
+  const t = brl(v);
+  const i = t.lastIndexOf(',');
+  return `${t.slice(0, i)}<span class="centavos">${t.slice(i)}</span>`;
+}
+
 export async function render(el, rota, ctx) {
   const hoje = hojeBR();
   const [a, m] = partes(hoje);
@@ -74,7 +81,38 @@ export async function render(el, rota, ctx) {
   const semCadastro = !db.imoveis.length || !db.contratos.length;
 
   el.innerHTML = `
-    ${topo(nome ? `Olá, ${nome}!` : 'Olá!', `Este é o resumo de <b style="text-transform:capitalize">${MESES[m - 1]}</b> de ${a}.`)}
+    <section class="hero">
+      <div class="hero-cab">
+        <a class="hero-avatar" href="#/config" aria-label="Configurações">${esc(iniciais(db.config.proprietario_nome || 'Seu Barriga'))}</a>
+        <div class="hero-ola"><span>Olá,</span> ${esc(nome || 'tudo bem')}!</div>
+        <a class="hero-sino" href="#atencao" data-ir-atencao aria-label="${nAlertas} avisos">${ic.sino}${nAlertas ? `<i>${nAlertas}</i>` : ''}</a>
+      </div>
+      <div class="hero-rot">Recebido em ${MESES[m - 1]}</div>
+      <div class="hero-valor num">${valorGrande(recebido)}</div>
+      <div class="hero-meta">
+        <span>${pct}% de ${brl(previsto)} previstos</span>
+        <div class="hero-barra" role="meter" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Percentual recebido"><div style="width:${Math.min(100, pct)}%"></div></div>
+      </div>
+      <div class="hero-titulo"><h2>Resumo do mês</h2><a href="#/alugueis">Ver aluguéis ${ic.direita}</a></div>
+      <div class="cartoes-vidro">
+        <a class="vidro amarelo" href="#/alugueis">
+          <div class="vidro-topo"><span>A receber</span>${ic.relogio}</div>
+          <div class="vidro-valor num">${valorGrande(aReceber)}</div>
+          <div class="vidro-rodape"><span>${qtdPend} ${qtdPend === 1 ? 'aluguel pendente' : 'aluguéis pendentes'}</span><span>${MESES_CURTOS[m - 1]}/${String(a).slice(2)}</span></div>
+        </a>
+        <a class="vidro vermelho" href="#atencao" data-ir-atencao>
+          <div class="vidro-topo"><span>Em atraso</span>${ic.alerta}</div>
+          <div class="vidro-valor num">${valorGrande(totalAtraso)}</div>
+          <div class="vidro-rodape"><span>${alertas.atrasados.length ? `${alertas.atrasados.length} ${alertas.atrasados.length === 1 ? 'cobrança' : 'cobranças'} em aberto` : 'Nenhum atraso'}</span></div>
+        </a>
+        <a class="vidro azul" href="#/imoveis">
+          <div class="vidro-topo"><span>Imóveis alugados</span>${ic.casa}</div>
+          <div class="vidro-valor num">${ocupados}<small> de ${totalImoveis}</small></div>
+          <div class="vidro-rodape"><span>${ativos.length} ${ativos.length === 1 ? 'contrato ativo' : 'contratos ativos'}</span>
+            <span class="vidro-barra"><i style="width:${totalImoveis ? (ocupados / totalImoveis) * 100 : 0}%"></i></span></div>
+        </a>
+      </div>
+    </section>
     <div class="conteudo pilha">
       ${semCadastro ? `<div class="cartao" style="border-left:4px solid var(--amarelo)">
         <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
@@ -84,32 +122,7 @@ export async function render(el, rota, ctx) {
           <a class="btn" href="#/contratos?novo=1">${ic.contrato} Contrato</a>
         </div></div>` : ''}
 
-      <div class="grade kpis">
-        <div class="cartao kpi">
-          <div class="rot"><span class="ico verde">${ic.check}</span>Recebido no mês</div>
-          <div class="valor num">${brl(recebido)}</div>
-          <div class="det">${pct}% de ${brl(previsto)} previstos</div>
-          <div class="medidor" role="meter" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Percentual recebido"><div style="width:${Math.min(100, pct)}%"></div></div>
-        </div>
-        <a class="cartao kpi" href="#/alugueis" style="text-decoration:none;color:inherit">
-          <div class="rot"><span class="ico amarelo">${ic.relogio}</span>A receber no mês</div>
-          <div class="valor num">${brl(aReceber)}</div>
-          <div class="det">${qtdPend} ${qtdPend === 1 ? 'aluguel pendente' : 'aluguéis pendentes'}</div>
-        </a>
-        <div class="cartao kpi">
-          <div class="rot"><span class="ico vermelho">${ic.alerta}</span>Em atraso</div>
-          <div class="valor num" style="${totalAtraso ? 'color:var(--vermelho)' : ''}">${brl(totalAtraso)}</div>
-          <div class="det">${alertas.atrasados.length ? `${alertas.atrasados.length} ${alertas.atrasados.length === 1 ? 'cobrança' : 'cobranças'} em aberto` : 'Nenhum atraso 🎉'}</div>
-        </div>
-        <a class="cartao kpi" href="#/imoveis" style="text-decoration:none;color:inherit">
-          <div class="rot"><span class="ico azul">${ic.casa}</span>Imóveis alugados</div>
-          <div class="valor num">${ocupados} <span style="font-size:16px;color:var(--texto-3);font-weight:600">de ${totalImoveis}</span></div>
-          <div class="det">${ativos.length} ${ativos.length === 1 ? 'contrato ativo' : 'contratos ativos'}</div>
-          <div class="medidor"><div style="width:${totalImoveis ? (ocupados / totalImoveis) * 100 : 0}%;background:var(--azul)"></div></div>
-        </a>
-      </div>
-
-      <section class="cartao atencao ${nAlertas ? 'com-alertas' : ''}">
+      <section id="atencao" class="cartao atencao ${nAlertas ? 'com-alertas' : ''}">
         <div class="cab"><h2>Atenção ${nAlertas ? `<span class="etiqueta atrasado" style="margin-left:6px">${nAlertas} ${nAlertas === 1 ? 'aviso' : 'avisos'}</span>` : '<span class="etiqueta pago" style="margin-left:6px">Tudo em dia</span>'}</h2>
           <span class="dica">Vencimentos nos próximos ${db.config.dias_aviso_vencimento ?? 5} dias · contratos terminando em ${db.config.dias_aviso_fim_contrato ?? 60} dias</span></div>
         <div class="grupos-alerta">
@@ -131,6 +144,10 @@ export async function render(el, rota, ctx) {
         }).join('')}</ul>` : vazio(ic.dinheiro, 'Sem aluguéis neste mês', 'Crie um contrato para os aluguéis aparecerem aqui.')}
       </section>
     </div>`;
+
+  el.querySelectorAll('[data-ir-atencao]').forEach((a) => {
+    a.onclick = (e) => { e.preventDefault(); el.querySelector('#atencao').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  });
 
   // "Recebi": registra o pagamento direto do painel
   const cobrancas = [...alertas.atrasados, ...alertas.vencendo, ...cobsMes];
